@@ -1,0 +1,2464 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0a0e1a">
+    <title>TotalOil.pro — AI анализ АСПО | ML в браузере</title>
+    
+    <!-- Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.plot.ly/plotly-3.0.1.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.10.0/dist/tf.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #111827;
+            --bg-card: #151b2d;
+            --bg-input: #1e2538;
+            --accent-orange: #f59e0b;
+            --accent-red: #ef4444;
+            --accent-green: #10b981;
+            --accent-blue: #3b82f6;
+            --accent-cyan: #06b6d4;
+            --accent-purple: #8b5cf6;
+            --accent-pink: #ec4899;
+            --accent-teal: #14b8a6;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border-color: #2d3748;
+            --glow-orange: rgba(245, 158, 11, 0.3);
+            --glow-red: rgba(239, 68, 68, 0.3);
+            --glow-green: rgba(16, 185, 129, 0.3);
+            --glow-blue: rgba(59, 130, 246, 0.3);
+            --glow-purple: rgba(139, 92, 246, 0.3);
+        }
+
+        body {
+            background: var(--bg-primary);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 1rem;
+            background-image: 
+                radial-gradient(ellipse at 20% 0%, rgba(245, 158, 11, 0.1) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 100%, rgba(139, 92, 246, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(59, 130, 246, 0.03) 0%, transparent 70%);
+        }
+
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding: 1.25rem 1.5rem;
+            background: linear-gradient(135deg, rgba(17, 24, 39, 0.95), rgba(21, 27, 45, 0.95));
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            backdrop-filter: blur(20px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.875rem;
+        }
+
+        .logo-icon {
+            width: 44px;
+            height: 44px;
+            background: linear-gradient(135deg, var(--accent-orange), var(--accent-red));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+            box-shadow: 0 4px 20px var(--glow-orange);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 4px 20px var(--glow-orange); }
+            50% { box-shadow: 0 4px 30px var(--glow-orange), 0 0 40px rgba(245, 158, 11, 0.2); }
+        }
+
+        .logo-text h1 {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--accent-orange), var(--accent-red));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            letter-spacing: -0.5px;
+        }
+
+        .logo-text h1 span {
+            color: var(--text-primary);
+            background: none;
+            -webkit-background-clip: initial;
+        }
+
+        .logo-text p {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-top: 0.125rem;
+            font-weight: 500;
+        }
+
+        .header-controls {
+            display: flex;
+            gap: 0.625rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .btn-icon {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            border-radius: 10px;
+            padding: 0.5rem 0.875rem;
+            color: var(--accent-orange);
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-icon:hover {
+            background: rgba(245, 158, 11, 0.2);
+            transform: translateY(-2px);
+        }
+
+        /* Navigation */
+        .nav-tabs {
+            display: flex;
+            gap: 0.375rem;
+            margin-bottom: 1.5rem;
+            background: var(--bg-card);
+            padding: 0.375rem;
+            border-radius: 14px;
+            border: 1px solid var(--border-color);
+            overflow-x: auto;
+            flex-wrap: wrap;
+        }
+
+        .nav-tab {
+            padding: 0.625rem 1rem;
+            border-radius: 10px;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            white-space: nowrap;
+            font-size: 0.85rem;
+        }
+
+        .nav-tab:hover {
+            color: var(--text-primary);
+            background: rgba(255,255,255,0.05);
+        }
+
+        .nav-tab.active {
+            background: linear-gradient(135deg, var(--accent-orange), var(--accent-red));
+            color: white;
+            box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3);
+        }
+
+        /* Tab Content */
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-card);
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            padding: 1.25rem;
+            box-shadow: 0 15px 40px -10px rgba(0, 0, 0, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: rgba(245, 158, 11, 0.3);
+        }
+
+        .card-title {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.625rem;
+            color: var(--text-primary);
+        }
+
+        .card-title i {
+            color: var(--accent-orange);
+            font-size: 0.875rem;
+            width: 28px;
+            height: 28px;
+            background: rgba(245, 158, 11, 0.1);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Grid Layouts */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 340px 1fr;
+            gap: 1.25rem;
+        }
+
+        .analysis-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.25rem;
+        }
+
+        .three-col-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.25rem;
+        }
+
+        /* Quick Stats */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 1rem;
+            border: 1px solid var(--border-color);
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--accent-orange), var(--accent-red));
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .stat-card:hover::after {
+            opacity: 1;
+        }
+
+        .stat-card.warning::after { background: linear-gradient(90deg, var(--accent-orange), #fbbf24); opacity: 1; }
+        .stat-card.danger::after { background: linear-gradient(90deg, var(--accent-red), #f87171); opacity: 1; }
+        .stat-card.success::after { background: linear-gradient(90deg, var(--accent-green), #34d399); opacity: 1; }
+        .stat-card.info::after { background: linear-gradient(90deg, var(--accent-blue), #60a5fa); opacity: 1; }
+
+        .stat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.625rem;
+        }
+
+        .stat-name {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .stat-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+        }
+
+        .stat-value-large {
+            font-size: 1.5rem;
+            font-weight: 800;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--text-primary);
+        }
+
+        /* Forms */
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.875rem;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.375rem;
+        }
+
+        .input-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .input-group label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 0.375rem;
+        }
+
+        .input-wrapper {
+            position: relative;
+        }
+
+        .input-group input, .input-group select {
+            width: 100%;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 0.625rem 0.875rem;
+            color: var(--text-primary);
+            font-weight: 500;
+            font-size: 0.875rem;
+            transition: all 0.2s;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            outline: none;
+            border-color: var(--accent-orange);
+            box-shadow: 0 0 0 3px var(--glow-orange);
+        }
+
+        .input-group .unit {
+            position: absolute;
+            right: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        /* Buttons */
+        .btn-primary {
+            width: 100%;
+            background: linear-gradient(135deg, #ea580c, #dc2626);
+            border: none;
+            padding: 0.75rem 1.25rem;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(220, 38, 38, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 0.5rem 0.875rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.8rem;
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--accent-orange);
+            color: var(--accent-orange);
+        }
+
+        .btn-accent {
+            background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue));
+            border: none;
+            padding: 0.75rem 1.25rem;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-accent:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(139, 92, 246, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--accent-green), #059669);
+            border: none;
+            padding: 0.75rem 1.25rem;
+            border-radius: 10px;
+            font-weight: 700;
+            font-size: 0.9rem;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(16, 185, 129, 0.4);
+        }
+
+        /* Results Panel */
+        .results-panel {
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(30, 41, 59, 0.9));
+            border-radius: 16px;
+            padding: 1.25rem;
+            border: 1px solid var(--border-color);
+            margin-top: 1.25rem;
+        }
+
+        .risk-display {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .risk-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            font-family: 'JetBrains Mono', monospace;
+            background: linear-gradient(135deg, var(--accent-orange), var(--accent-red));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .risk-badge {
+            padding: 0.375rem 0.875rem;
+            border-radius: 100px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .risk-badge.low {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--accent-green);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .risk-badge.medium {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--accent-orange);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+
+        .risk-badge.high {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--accent-red);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            animation: pulse-red 2s infinite;
+        }
+
+        @keyframes pulse-red {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+            50% { box-shadow: 0 0 0 8px rgba(239, 68, 68, 0); }
+        }
+
+        /* Progress Bar */
+        .progress-bar-bg {
+            height: 8px;
+            background: rgba(30, 41, 59, 0.8);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 0.75rem;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .progress-bar-fill.low { background: linear-gradient(90deg, var(--accent-green), #34d399); }
+        .progress-bar-fill.medium { background: linear-gradient(90deg, var(--accent-orange), #fbbf24); }
+        .progress-bar-fill.high { background: linear-gradient(90deg, var(--accent-red), #f87171); }
+
+        /* AI Section */
+        .ai-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .ai-card {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(59, 130, 246, 0.1));
+            border: 1px solid rgba(139, 92, 246, 0.2);
+            border-radius: 14px;
+            padding: 1rem;
+            text-align: center;
+        }
+
+        .ai-value {
+            font-size: 1.5rem;
+            font-weight: 800;
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent-cyan);
+            margin-bottom: 0.25rem;
+        }
+
+        .ai-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        /* File Upload */
+        .upload-zone {
+            border: 2px dashed var(--border-color);
+            border-radius: 16px;
+            padding: 2rem;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .upload-zone:hover, .upload-zone.dragover {
+            border-color: var(--accent-orange);
+            background: rgba(245, 158, 11, 0.05);
+        }
+
+        .upload-zone i {
+            font-size: 2.5rem;
+            color: var(--accent-orange);
+            margin-bottom: 1rem;
+        }
+
+        /* Data Table */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        .data-table th, .data-table td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .data-table th {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .data-table tr:hover td {
+            background: rgba(245, 158, 11, 0.05);
+        }
+
+        /* Chart Containers */
+        .chart-container {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 1rem;
+            border: 1px solid var(--border-color);
+        }
+
+        /* 3D Viewer */
+        .viewer-3d {
+            background: var(--bg-card);
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            position: relative;
+            height: 500px;
+        }
+
+        #threejs-container {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Toast */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 10000;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .toast {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1rem 1.25rem;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            animation: slideIn 0.3s ease;
+            max-width: 400px;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+            z-index: 9998;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+        }
+
+        .modal-overlay.show { display: flex; }
+
+        .modal {
+            background: var(--bg-card);
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            width: 100%;
+            max-width: 1000px;
+            max-height: 85vh;
+            overflow: hidden;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1.25rem;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .modal-body {
+            padding: 1.25rem;
+            overflow-y: auto;
+            max-height: 65vh;
+        }
+
+        /* ML Training Panel */
+        .training-panel {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(59, 130, 246, 0.1));
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        .progress-epoch {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .epoch-bar {
+            flex: 1;
+            height: 8px;
+            background: var(--bg-input);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .epoch-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-purple), var(--accent-blue));
+            border-radius: 10px;
+            transition: width 0.3s;
+        }
+
+        /* Feature Importance */
+        .feature-bar {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .feature-name {
+            width: 120px;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .feature-value-bar {
+            flex: 1;
+            height: 24px;
+            background: var(--bg-input);
+            border-radius: 6px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .feature-fill {
+            height: 100%;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: white;
+            transition: width 0.5s ease;
+        }
+
+        /* Responsive */
+        @media (max-width: 1400px) {
+            .stats-row { grid-template-columns: repeat(3, 1fr); }
+            .ai-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 1024px) {
+            .dashboard-grid { grid-template-columns: 1fr; }
+            .analysis-grid { grid-template-columns: 1fr; }
+            .three-col-grid { grid-template-columns: 1fr; }
+            .stats-row { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 640px) {
+            .stats-row { grid-template-columns: 1fr; }
+            .form-grid { grid-template-columns: 1fr; }
+            .ai-grid { grid-template-columns: 1fr; }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-orange);
+        }
+
+        /* Training Status */
+        .training-status {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem 1rem;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: 10px;
+            font-size: 0.875rem;
+            color: var(--accent-green);
+        }
+
+        .training-status.training {
+            background: rgba(245, 158, 11, 0.1);
+            border-color: rgba(245, 158, 11, 0.3);
+            color: var(--accent-orange);
+        }
+
+        .spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid currentColor;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Model Status Badge */
+        .model-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.375rem 0.875rem;
+            border-radius: 100px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .model-status.ready {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--accent-green);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+
+        .model-status.training {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--accent-orange);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+        }
+
+        .model-status.empty {
+            background: rgba(100, 116, 139, 0.15);
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+        }
+    </style>
+</head>
+<body>
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Modal: Data Import -->
+    <div class="modal-overlay" id="importModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3><i class="fas fa-file-import" style="color: var(--accent-orange); margin-right: 0.5rem;"></i>Импорт данных для обучения ML</h3>
+                <button class="btn-icon" onclick="closeModal('importModal')"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="upload-zone" id="uploadZone" ondrop="handleDrop(event)" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" onclick="document.getElementById('fileInput').click()">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <h4>Перетащите Excel/CSV файл или кликните для выбора</h4>
+                    <p style="color: var(--text-muted); font-size: 0.875rem; margin-top: 0.5rem;">
+                        Файл должен содержать колонки: API, Asphaltenes, Resins, Aromatics, Saturates, Pressure, Temperature, GOR, Risk (опционально)
+                    </p>
+                    <input type="file" id="fileInput" style="display: none;" accept=".xlsx,.csv,.json" onchange="handleFileSelect(event)">
+                </div>
+                
+                <div id="dataPreview" style="margin-top: 1.5rem; display: none;">
+                    <h4 style="margin-bottom: 1rem;">Предпросмотр данных</h4>
+                    <div id="previewTable" style="max-height: 300px; overflow: auto;"></div>
+                    <div style="display: flex; gap: 1rem; margin-top: 1rem;">
+                        <button class="btn-success" onclick="loadDataForTraining()">
+                            <i class="fas fa-check"></i> Загрузить для обучения
+                        </button>
+                        <button class="btn-secondary" onclick="closeModal('importModal')">Отмена</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="logo">
+                <div class="logo-icon">
+                    <i class="fas fa-fire"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>TotalOil<span>.pro</span></h1>
+                    <p>AI анализ АСПО | ML в браузере | TensorFlow.js</p>
+                </div>
+            </div>
+            <div class="header-controls">
+                <span class="model-status empty" id="modelStatusBadge">
+                    <i class="fas fa-circle"></i> Модель не загружена
+                </span>
+                <button class="btn-icon" onclick="openModal('importModal')">
+                    <i class="fas fa-file-import"></i>
+                    <span>Загрузить данные</span>
+                </button>
+                <button class="btn-icon" onclick="exportReport()">
+                    <i class="fas fa-file-export"></i>
+                    <span>Отчёт</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-row">
+            <div class="stat-card" id="statRisk">
+                <div class="stat-header">
+                    <span class="stat-name">Риск АСПО</span>
+                    <div class="stat-icon" style="background: rgba(245, 158, 11, 0.1); color: var(--accent-orange);"><i class="fas fa-exclamation-triangle"></i></div>
+                </div>
+                <div class="stat-value-large" id="quickRisk">--%</div>
+            </div>
+            <div class="stat-card info">
+                <div class="stat-header">
+                    <span class="stat-name">ML Предсказание</span>
+                    <div class="stat-icon" style="background: rgba(139, 92, 246, 0.1); color: var(--accent-purple);"><i class="fas fa-brain"></i></div>
+                </div>
+                <div class="stat-value-large" id="mlPrediction">--%</div>
+            </div>
+            <div class="stat-card success">
+                <div class="stat-header">
+                    <span class="stat-name">Точность модели</span>
+                    <div class="stat-icon" style="background: rgba(16, 185, 129, 0.1); color: var(--accent-green);"><i class="fas fa-bullseye"></i></div>
+                </div>
+                <div class="stat-value-large" id="modelAccuracy">--%</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-name">Образцов в датасете</span>
+                    <div class="stat-icon" style="background: rgba(6, 182, 212, 0.1); color: var(--accent-cyan);"><i class="fas fa-database"></i></div>
+                </div>
+                <div class="stat-value-large" id="datasetSize">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-header">
+                    <span class="stat-name">Статус модели</span>
+                    <div class="stat-icon" style="background: rgba(59, 130, 246, 0.1); color: var(--accent-blue);"><i class="fas fa-cpu"></i></div>
+                </div>
+                <div class="stat-value-large" id="modelStatusText" style="font-size: 1rem;">Пусто</div>
+            </div>
+        </div>
+
+        <!-- Navigation -->
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="switchTab('dashboard', this)"><i class="fas fa-chart-line"></i>Дашборд</button>
+            <button class="nav-tab" onclick="switchTab('ml', this)"><i class="fas fa-brain"></i>ML Обучение</button>
+            <button class="nav-tab" onclick="switchTab('predict', this)"><i class="fas fa-magic"></i>Предсказание</button>
+            <button class="nav-tab" onclick="switchTab('3d', this)"><i class="fas fa-cube"></i>3D Визуализация</button>
+            <button class="nav-tab" onclick="switchTab('data', this)"><i class="fas fa-table"></i>Данные</button>
+        </div>
+
+        <!-- TAB: Dashboard -->
+        <div id="tab-dashboard" class="tab-content active">
+            <div class="dashboard-grid">
+                <div class="card">
+                    <div class="card-title"><i class="fas fa-sliders-h"></i>Ввод параметров</div>
+                    <div class="form-grid">
+                        <div class="input-group">
+                            <label>API Gravity</label>
+                            <div class="input-wrapper">
+                                <input type="number" id="api" value="32.5" step="0.1">
+                                <span class="unit">°API</span>
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label>Асфальтены</label>
+                            <div class="input-wrapper">
+                                <input type="number" id="asph" value="4.2" step="0.1">
+                                <span class="unit">wt%</span>
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label>Смолы</label>
+                            <div class="input-wrapper">
+                                <input type="number" id="resins" value="8.5" step="0.1">
+                                <span class="unit">wt%</span>
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label>Ароматики</label>
+                            <div class="input-wrapper">
+                                <input type="number" id="aromatics" value="35.2" step="0.1">
+                                <span class="unit">wt%</span>
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label>Насыщенные</label>
+                            <div class="input-wrapper">
+                                <input type="number" id="saturates" value="51.1" step="0.1">
+                                <span class="unit">wt%</span>
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label>Давление</label>
+                            <div class="input-wrapper">
+                                <input type="number" id="pres" value="280" step="5">
+                                <span class="unit">bar</span>
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label>Температура</label>
+                            <div class="input-wrapper">
+                                <input type="number" id="temp" value="85" step="1">
+                                <span class="unit">°C</span>
+                            </div>
+                        </div>
+                        <div class="input-group">
+                            <label>GOR</label>
+                            <div class="input-wrapper">
+                                <input type="number" id="gor" value="180" step="10">
+                                <span class="unit">m³/t</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button class="btn-primary" onclick="analyzeWithML()" id="analyzeBtn">
+                        <i class="fas fa-calculator"></i>Анализ с ML
+                    </button>
+
+                    <div class="results-panel" id="resultsPanel" style="display: none;">
+                        <div class="risk-display">
+                            <div>
+                                <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.25rem;">Физическая модель</div>
+                                <span class="risk-value" id="physicsRisk">0%</span>
+                            </div>
+                            <div style="text-align: right;">
+                                <div style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.25rem;">ML Предсказание</div>
+                                <span class="risk-value" id="mlRiskDisplay" style="background: linear-gradient(135deg, var(--accent-purple), var(--accent-blue)); -webkit-background-clip: text;">0%</span>
+                            </div>
+                        </div>
+                        <div class="progress-bar-bg">
+                            <div class="progress-bar-fill" id="riskBar" style="width: 0%"></div>
+                        </div>
+                        <div id="recommendation" style="margin-top: 1rem; padding: 0.75rem; background: rgba(245, 158, 11, 0.1); border-radius: 8px; font-size: 0.875rem; border-left: 3px solid var(--accent-orange);"></div>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="card" style="margin-bottom: 1.25rem;">
+                        <div class="card-title"><i class="fas fa-chart-area"></i>Сравнение моделей</div>
+                        <div id="comparisonChart" style="height: 280px;"></div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-title"><i class="fas fa-lightbulb"></i>Интерпретация ML</div>
+                        <div id="featureImportancePanel">
+                            <p style="color: var(--text-muted); text-align: center; padding: 2rem;">
+                                Загрузите данные и обучите модель для просмотра важности признаков
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: ML Training -->
+        <div id="tab-ml" class="tab-content">
+            <div class="analysis-grid">
+                <div class="card">
+                    <div class="card-title"><i class="fas fa-brain"></i>Обучение нейросети</div>
+                    
+                    <div class="training-status" id="trainingStatus">
+                        <i class="fas fa-info-circle"></i>
+                        <span>Загрузите данные для начала обучения</span>
+                    </div>
+
+                    <div style="margin-top: 1.5rem;">
+                        <h4 style="margin-bottom: 1rem; color: var(--text-secondary); font-size: 0.875rem;">Архитектура модели</h4>
+                        <div class="form-grid">
+                            <div class="input-group">
+                                <label>Скрытые слои</label>
+                                <select id="hiddenLayers">
+                                    <option value="[16,8]">2 слоя (16, 8 нейронов)</option>
+                                    <option value="[32,16,8]" selected>3 слоя (32, 16, 8)</option>
+                                    <option value="[64,32,16,8]">4 слоя (64, 32, 16, 8)</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label>Функция активации</label>
+                                <select id="activation">
+                                    <option value="relu" selected>ReLU</option>
+                                    <option value="elu">ELU</option>
+                                    <option value="tanh">Tanh</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label>Эпохи</label>
+                                <input type="number" id="epochs" value="100" min="10" max="500">
+                            </div>
+                            <div class="input-group">
+                                <label>Learning Rate</label>
+                                <input type="number" id="learningRate" value="0.001" step="0.0001" min="0.0001" max="0.1">
+                            </div>
+                            <div class="input-group">
+                                <label>Batch Size</label>
+                                <select id="batchSize">
+                                    <option value="8">8</option>
+                                    <option value="16">16</option>
+                                    <option value="32" selected>32</option>
+                                    <option value="64">64</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label>Validation Split</label>
+                                <input type="number" id="validationSplit" value="0.2" step="0.05" min="0.1" max="0.5">
+                            </div>
+                        </div>
+
+                        <button class="btn-accent" onclick="startTraining()" id="trainBtn" style="margin-top: 1.5rem;" disabled>
+                            <i class="fas fa-play"></i>Начать обучение
+                        </button>
+                    </div>
+
+                    <div class="training-panel" id="trainingPanel" style="display: none;">
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                            <span style="font-weight: 600;">Прогресс обучения</span>
+                            <span id="epochDisplay">Эпоха 0/100</span>
+                        </div>
+                        <div class="progress-epoch">
+                            <div class="epoch-bar">
+                                <div class="epoch-fill" id="epochProgress" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 1rem;">
+                            <div style="text-align: center;">
+                                <div style="font-size: 0.75rem; color: var(--text-muted);">Loss</div>
+                                <div id="currentLoss" style="font-family: 'JetBrains Mono', monospace; font-weight: 700;">--</div>
+                            </div>
+                            <div style="text-align: center;">
+                                <div style="font-size: 0.75rem; color: var(--text-muted);">Val Loss</div>
+                                <div id="currentValLoss" style="font-family: 'JetBrains Mono', monospace; font-weight: 700;">--</div>
+                            </div>
+                            <div style="text-align: center;">
+                                <div style="font-size: 0.75rem; color: var(--text-muted);">MAE</div>
+                                <div id="currentMAE" style="font-family: 'JetBrains Mono', monospace; font-weight: 700;">--</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-title"><i class="fas fa-chart-line"></i>История обучения</div>
+                    <div id="trainingChart" style="height: 300px;"></div>
+                    
+                    <div style="margin-top: 1rem;">
+                        <h4 style="font-size: 0.875rem; color: var(--text-secondary); margin-bottom: 0.75rem;">Метрики модели</h4>
+                        <div id="metricsDisplay" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.75rem;">
+                            <div style="padding: 0.75rem; background: var(--bg-input); border-radius: 8px;">
+                                <div style="font-size: 0.75rem; color: var(--text-muted);">MSE</div>
+                                <div id="metricMSE" style="font-family: 'JetBrains Mono', monospace; font-weight: 700;">--</div>
+                            </div>
+                            <div style="padding: 0.75rem; background: var(--bg-input); border-radius: 8px;">
+                                <div style="font-size: 0.75rem; color: var(--text-muted);">RMSE</div>
+                                <div id="metricRMSE" style="font-family: 'JetBrains Mono', monospace; font-weight: 700;">--</div>
+                            </div>
+                            <div style="padding: 0.75rem; background: var(--bg-input); border-radius: 8px;">
+                                <div style="font-size: 0.75rem; color: var(--text-muted);">MAE</div>
+                                <div id="metricMAE" style="font-family: 'JetBrains Mono', monospace; font-weight: 700;">--</div>
+                            </div>
+                            <div style="padding: 0.75rem; background: var(--bg-input); border-radius: 8px;">
+                                <div style="font-size: 0.75rem; color: var(--text-muted);">R²</div>
+                                <div id="metricR2" style="font-family: 'JetBrains Mono', monospace; font-weight: 700;">--</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 1.25rem;">
+                <div class="card-title"><i class="fas fa-save"></i>Управление моделью</div>
+                <div style="display: flex; gap: 1rem; flex-wrap: wrap;">
+                    <button class="btn-success" onclick="saveModel()" id="saveModelBtn" disabled>
+                        <i class="fas fa-download"></i> Сохранить модель
+                    </button>
+                    <button class="btn-secondary" onclick="document.getElementById('modelUpload').click()">
+                        <i class="fas fa-upload"></i> Загрузить модель
+                    </button>
+                    <input type="file" id="modelUpload" style="display: none;" accept=".json,.bin" onchange="loadModel(event)">
+                    <button class="btn-secondary" onclick="exportModelToJSON()" id="exportJSONBtn" disabled>
+                        <i class="fas fa-file-code"></i> Экспорт в JSON
+                    </button>
+                    <button class="btn-secondary" onclick="resetModel()" style="color: var(--accent-red);">
+                        <i class="fas fa-trash"></i> Сбросить модель
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: Batch Prediction -->
+        <div id="tab-predict" class="tab-content">
+            <div class="card">
+                <div class="card-title"><i class="fas fa-magic"></i>Массовое предсказание</div>
+                <p style="color: var(--text-muted); margin-bottom: 1rem;">
+                    Загрузите файл с параметрами скважин для получения ML-предсказаний
+                </p>
+                
+                <div class="upload-zone" onclick="document.getElementById('predictFile').click()" style="margin-bottom: 1.5rem;">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <h4>Загрузить файл для предсказания</h4>
+                    <p style="color: var(--text-muted); font-size: 0.875rem;">Без колонки Risk — модель предскажет значения</p>
+                    <input type="file" id="predictFile" style="display: none;" accept=".xlsx,.csv" onchange="handlePredictFile(event)">
+                </div>
+
+                <div id="predictResults" style="display: none;">
+                    <h4 style="margin-bottom: 1rem;">Результаты предсказания</h4>
+                    <div id="predictTable" style="max-height: 400px; overflow: auto;"></div>
+                    <button class="btn-success" onclick="exportPredictions()" style="margin-top: 1rem;">
+                        <i class="fas fa-download"></i> Экспорт результатов
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB: 3D Visualization -->
+        <div id="tab-3d" class="tab-content">
+            <div class="viewer-3d">
+                <div style="position: absolute; top: 1rem; left: 1rem; z-index: 10; display: flex; gap: 0.5rem;">
+                    <div style="background: rgba(0,0,0,0.6); backdrop-filter: blur(10px); padding: 0.5rem 1rem; border-radius: 100px; font-size: 0.8rem; border: 1px solid rgba(255,255,255,0.1);">
+                        <i class="fas fa-cube" style="margin-right: 0.5rem;"></i>3D Модель скважины
+                    </div>
+                </div>
+                <div style="position: absolute; top: 1rem; right: 1rem; z-index: 10; display: flex; gap: 0.5rem;">
+                    <button class="btn-icon" onclick="reset3DView()"><i class="fas fa-sync-alt"></i></button>
+                    <button class="btn-icon" onclick="toggleRotation()"><i class="fas fa-play"></i></button>
+                </div>
+                <div id="threejs-container"></div>
+            </div>
+        </div>
+
+        <!-- TAB: Data -->
+        <div id="tab-data" class="tab-content">
+            <div class="card">
+                <div class="card-title" style="display: flex; justify-content: space-between; align-items: center;">
+                    <span><i class="fas fa-table"></i>Загруженные данные</span>
+                    <button class="btn-secondary" onclick="clearAllData()" style="color: var(--accent-red);">
+                        <i class="fas fa-trash"></i> Очистить всё
+                    </button>
+                </div>
+                <div id="dataTableContainer" style="overflow-x: auto;">
+                    <p style="text-align: center; color: var(--text-muted); padding: 3rem;">
+                        <i class="fas fa-inbox" style="font-size: 3rem; display: block; margin-bottom: 1rem; opacity: 0.5;"></i>
+                        Нет загруженных данных
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // ==========================================
+    // GLOBAL STATE
+    // ==========================================
+    let mlModel = null;
+    let trainingData = null;
+    let normalizedData = null;
+    let featureStats = null;
+    let isTraining = false;
+    let currentEpoch = 0;
+    let totalEpochs = 100;
+    
+    // 3D
+    let scene, camera, renderer, controls, wellGroup;
+    let isRotating = false;
+    
+    // Data
+    let rawData = [];
+    let predictionResults = [];
+
+    // ==========================================
+    // INITIALIZATION
+    // ==========================================
+    document.addEventListener('DOMContentLoaded', () => {
+        init3D();
+        initComparisonChart();
+        updateUIState();
+        
+        // Check for saved model in localStorage
+        const savedModel = localStorage.getItem('totaloil_model_weights');
+        if (savedModel) {
+            showToast('Найдена сохранённая модель. Загрузите через вкладку ML Обучение', 'info');
+        }
+    });
+
+    // ==========================================
+    // UI FUNCTIONS
+    // ==========================================
+    function switchTab(tabName, btn) {
+        document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+        
+        document.getElementById(`tab-${tabName}`).classList.add('active');
+        btn.classList.add('active');
+        
+        if (tabName === '3d') {
+            setTimeout(() => {
+                const container = document.getElementById('threejs-container');
+                if (container && renderer) {
+                    const width = container.clientWidth;
+                    const height = container.clientHeight;
+                    renderer.setSize(width, height);
+                    camera.aspect = width / height;
+                    camera.updateProjectionMatrix();
+                }
+            }, 100);
+        }
+    }
+
+    function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        toast.className = 'toast ' + type;
+        
+        const icons = {
+            critical: 'fa-exclamation-circle',
+            success: 'fa-check-circle',
+            info: 'fa-info-circle',
+            warning: 'fa-exclamation-triangle'
+        };
+        
+        toast.innerHTML = `<i class="fas ${icons[type]}"></i><span>${message}</span>`;
+        container.appendChild(toast);
+        
+        setTimeout(() => toast.remove(), type === 'critical' ? 8000 : 5000);
+    }
+
+    function openModal(id) {
+        document.getElementById(id).classList.add('show');
+    }
+
+    function closeModal(id) {
+        document.getElementById(id).classList.remove('show');
+    }
+
+    function updateUIState() {
+        const hasData = rawData.length > 0;
+        const hasModel = mlModel !== null;
+        
+        document.getElementById('trainBtn').disabled = !hasData || isTraining;
+        document.getElementById('saveModelBtn').disabled = !hasModel;
+        document.getElementById('exportJSONBtn').disabled = !hasModel;
+        
+        document.getElementById('datasetSize').textContent = rawData.length;
+        
+        const badge = document.getElementById('modelStatusBadge');
+        if (hasModel) {
+            badge.className = 'model-status ready';
+            badge.innerHTML = '<i class="fas fa-check-circle"></i> Модель готова';
+            document.getElementById('modelStatusText').textContent = 'Активна';
+            document.getElementById('modelStatusText').style.color = 'var(--accent-green)';
+        } else if (hasData) {
+            badge.className = 'model-status training';
+            badge.innerHTML = '<i class="fas fa-database"></i> Данные загружены';
+            document.getElementById('modelStatusText').textContent = 'Нет модели';
+        } else {
+            badge.className = 'model-status empty';
+            badge.innerHTML = '<i class="fas fa-circle"></i> Модель не загружена';
+            document.getElementById('modelStatusText').textContent = 'Пусто';
+        }
+    }
+
+    // ==========================================
+    // FILE HANDLING
+    // ==========================================
+    function handleDragOver(e) {
+        e.preventDefault();
+        e.currentTarget.classList.add('dragover');
+    }
+
+    function handleDragLeave(e) {
+        e.currentTarget.classList.remove('dragover');
+    }
+
+    function handleDrop(e) {
+        e.preventDefault();
+        e.currentTarget.classList.remove('dragover');
+        const files = e.dataTransfer.files;
+        if (files.length) processFile(files[0]);
+    }
+
+    function handleFileSelect(e) {
+        const file = e.target.files[0];
+        if (file) processFile(file);
+    }
+
+    function processFile(file) {
+        const reader = new FileReader();
+        
+        reader.onload = function(e) {
+            try {
+                let data;
+                
+                if (file.name.endsWith('.json')) {
+                    data = JSON.parse(e.target.result);
+                } else if (file.name.endsWith('.csv')) {
+                    data = parseCSV(e.target.result);
+                } else if (file.name.endsWith('.xlsx')) {
+                    const workbook = XLSX.read(e.target.result, { type: 'binary' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    data = XLSX.utils.sheet_to_json(firstSheet);
+                }
+                
+                if (validateData(data)) {
+                    displayPreview(data);
+                    showToast(`Загружено ${data.length} записей`, 'success');
+                } else {
+                    showToast('Неверный формат данных. Проверьте колонки', 'critical');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Ошибка чтения файла', 'critical');
+            }
+        };
+        
+        if (file.name.endsWith('.xlsx')) {
+            reader.readAsBinaryString(file);
+        } else {
+            reader.readAsText(file);
+        }
+    }
+
+    function parseCSV(text) {
+        const lines = text.trim().split('\n');
+        const headers = lines[0].split(',').map(h => h.trim());
+        
+        return lines.slice(1).map(line => {
+            const values = line.split(',');
+            const obj = {};
+            headers.forEach((h, i) => {
+                const val = values[i]?.trim();
+                obj[h] = isNaN(parseFloat(val)) ? val : parseFloat(val);
+            });
+            return obj;
+        }).filter(x => Object.keys(x).length === headers.length);
+    }
+
+    function validateData(data) {
+        if (!data || !data.length) return false;
+        
+        const required = ['API', 'Asphaltenes', 'Resins', 'Aromatics', 'Saturates', 'Pressure', 'Temperature', 'GOR'];
+        const keys = Object.keys(data[0]);
+        
+        return required.every(r => keys.includes(r));
+    }
+
+    function displayPreview(data) {
+        const preview = data.slice(0, 5);
+        const headers = Object.keys(preview[0]);
+        
+        let html = '<table class="data-table"><thead><tr>';
+        headers.forEach(h => html += `<th>${h}</th>`);
+        html += '</tr></thead><tbody>';
+        
+        preview.forEach(row => {
+            html += '<tr>';
+            headers.forEach(h => {
+                const val = typeof row[h] === 'number' ? row[h].toFixed(2) : row[h];
+                html += `<td>${val}</td>`;
+            });
+            html += '</tr>';
+        });
+        
+        html += '</tbody></table>';
+        
+        document.getElementById('previewTable').innerHTML = html;
+        document.getElementById('dataPreview').style.display = 'block';
+        
+        // Store temporarily
+        window.tempData = data;
+    }
+
+    function loadDataForTraining() {
+        if (window.tempData) {
+            rawData = window.tempData;
+            window.tempData = null;
+            
+            updateUIState();
+            renderDataTable();
+            closeModal('importModal');
+            showToast('Данные загружены для обучения', 'success');
+            
+            // Switch to data tab
+            switchTab('data', document.querySelectorAll('.nav-tab')[4]);
+        }
+    }
+
+    function renderDataTable() {
+        const container = document.getElementById('dataTableContainer');
+        if (!rawData.length) {
+            container.innerHTML = '<p style="text-align: center; color: var(--text-muted); padding: 3rem;"><i class="fas fa-inbox" style="font-size: 3rem; display: block; margin-bottom: 1rem; opacity: 0.5;"></i>Нет данных</p>';
+            return;
+        }
+        
+        const headers = Object.keys(rawData[0]);
+        let html = '<table class="data-table"><thead><tr>';
+        headers.forEach(h => html += `<th>${h}</th>`);
+        html += '</tr></thead><tbody>';
+        
+        rawData.forEach(row => {
+            html += '<tr>';
+            headers.forEach(h => {
+                const val = typeof row[h] === 'number' ? row[h].toFixed(3) : row[h];
+                html += `<td>${val}</td>`;
+            });
+            html += '</tr>';
+        });
+        
+        html += '</tbody></table>';
+        container.innerHTML = html;
+    }
+
+    function clearAllData() {
+        if (confirm('Очистить все данные и модель?')) {
+            rawData = [];
+            mlModel = null;
+            trainingData = null;
+            normalizedData = null;
+            featureStats = null;
+            updateUIState();
+            renderDataTable();
+            showToast('Данные очищены', 'success');
+        }
+    }
+
+    // ==========================================
+    // DATA PREPROCESSING
+    // ==========================================
+    function preprocessData() {
+        if (!rawData.length) return null;
+        
+        // Extract features and targets
+        const features = [];
+        const targets = [];
+        
+        rawData.forEach(row => {
+            const f = [
+                row.API,
+                row.Asphaltenes,
+                row.Resins,
+                row.Aromatics,
+                row.Saturates,
+                row.Pressure,
+                row.Temperature,
+                row.GOR
+            ];
+            features.push(f);
+            
+            // If Risk provided, use it; otherwise will predict
+            if (row.Risk !== undefined) {
+                targets.push(row.Risk);
+            }
+        });
+        
+        if (targets.length === 0) {
+            showToast('В данных отсутствует колонка Risk для обучения', 'critical');
+            return null;
+        }
+        
+        // Calculate statistics for normalization
+        featureStats = {
+            mean: [],
+            std: []
+        };
+        
+        for (let i = 0; i < 8; i++) {
+            const col = features.map(f => f[i]);
+            const mean = col.reduce((a, b) => a + b, 0) / col.length;
+            const variance = col.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / col.length;
+            const std = Math.sqrt(variance);
+            
+            featureStats.mean.push(mean);
+            featureStats.std.push(std || 1); // avoid div by zero
+        }
+        
+        // Normalize
+        const normalizedFeatures = features.map(f => 
+            f.map((val, i) => (val - featureStats.mean[i]) / featureStats.std[i])
+        );
+        
+        // Normalize targets to 0-1
+        const targetMin = Math.min(...targets);
+        const targetMax = Math.max(...targets);
+        const normalizedTargets = targets.map(t => (t - targetMin) / (targetMax - targetMin));
+        
+        featureStats.targetMin = targetMin;
+        featureStats.targetMax = targetMax;
+        
+        return {
+            features: normalizedFeatures,
+            targets: normalizedTargets,
+            originalFeatures: features,
+            originalTargets: targets
+        };
+    }
+
+    // ==========================================
+    // ML MODEL
+    // ==========================================
+    async function startTraining() {
+        if (!rawData.length) {
+            showToast('Сначала загрузите данные', 'warning');
+            return;
+        }
+        
+        const data = preprocessData();
+        if (!data) return;
+        
+        trainingData = data;
+        
+        // Get parameters
+        const hiddenLayers = JSON.parse(document.getElementById('hiddenLayers').value);
+        const activation = document.getElementById('activation').value;
+        totalEpochs = parseInt(document.getElementById('epochs').value);
+        const learningRate = parseFloat(document.getElementById('learningRate').value);
+        const batchSize = parseInt(document.getElementById('batchSize').value);
+        const validationSplit = parseFloat(document.getElementById('validationSplit').value);
+        
+        // Update UI
+        isTraining = true;
+        currentEpoch = 0;
+        updateUIState();
+        
+        document.getElementById('trainingPanel').style.display = 'block';
+        document.getElementById('trainingStatus').className = 'training-status training';
+        document.getElementById('trainingStatus').innerHTML = '<div class="spinner"></div><span>Инициализация модели...</span>';
+        
+        // Create model
+        mlModel = tf.sequential();
+        
+        // Input layer
+        mlModel.add(tf.layers.dense({
+            inputShape: [8],
+            units: hiddenLayers[0],
+            activation: activation,
+            kernelInitializer: 'heNormal'
+        }));
+        
+        // Hidden layers
+        for (let i = 1; i < hiddenLayers.length; i++) {
+            mlModel.add(tf.layers.dense({
+                units: hiddenLayers[i],
+                activation: activation,
+                kernelInitializer: 'heNormal'
+            }));
+            mlModel.add(tf.layers.dropout({ rate: 0.2 }));
+        }
+        
+        // Output layer
+        mlModel.add(tf.layers.dense({
+            units: 1,
+            activation: 'sigmoid'
+        }));
+        
+        // Compile
+        mlModel.compile({
+            optimizer: tf.train.adam(learningRate),
+            loss: 'meanSquaredError',
+            metrics: ['mae']
+        });
+        
+        // Prepare tensors
+        const xs = tf.tensor2d(data.features);
+        const ys = tf.tensor2d(data.targets, [data.targets.length, 1]);
+        
+        // Split data
+        const splitIdx = Math.floor(data.features.length * (1 - validationSplit));
+        const xsTrain = xs.slice([0, 0], [splitIdx, 8]);
+        const ysTrain = ys.slice([0, 0], [splitIdx, 1]);
+        const xsVal = xs.slice([splitIdx, 0], [data.features.length - splitIdx, 8]);
+        const ysVal = ys.slice([splitIdx, 0], [data.features.length - splitIdx, 1]);
+        
+        // Training history
+        const history = { loss: [], valLoss: [], mae: [] };
+        
+        // Train
+        try {
+            await mlModel.fit(xsTrain, ysTrain, {
+                epochs: totalEpochs,
+                batchSize: batchSize,
+                validationData: [xsVal, ysVal],
+                callbacks: {
+                    onEpochEnd: async (epoch, logs) => {
+                        currentEpoch = epoch + 1;
+                        
+                        history.loss.push(logs.loss);
+                        history.valLoss.push(logs.val_loss);
+                        history.mae.push(logs.mae);
+                        
+                        // Update UI
+                        const progress = (currentEpoch / totalEpochs) * 100;
+                        document.getElementById('epochProgress').style.width = progress + '%';
+                        document.getElementById('epochDisplay').textContent = `Эпоха ${currentEpoch}/${totalEpochs}`;
+                        document.getElementById('currentLoss').textContent = logs.loss.toFixed(4);
+                        document.getElementById('currentValLoss').textContent = logs.val_loss.toFixed(4);
+                        document.getElementById('currentMAE').textContent = logs.mae.toFixed(4);
+                        
+                        // Allow UI updates
+                        await tf.nextFrame();
+                    }
+                }
+            });
+            
+            // Calculate final metrics
+            const predictions = mlModel.predict(xsVal);
+            const predData = await predictions.data();
+            const actualData = await ysVal.data();
+            
+            const mse = calculateMSE(actualData, predData);
+            const rmse = Math.sqrt(mse);
+            const mae = calculateMAE(actualData, predData);
+            const r2 = calculateR2(actualData, predData);
+            
+            document.getElementById('metricMSE').textContent = mse.toFixed(4);
+            document.getElementById('metricRMSE').textContent = rmse.toFixed(4);
+            document.getElementById('metricMAE').textContent = mae.toFixed(4);
+            document.getElementById('metricR2').textContent = r2.toFixed(4);
+            
+            // Update accuracy display
+            const accuracy = Math.max(0, Math.min(100, (1 - rmse) * 100));
+            document.getElementById('modelAccuracy').textContent = accuracy.toFixed(1) + '%';
+            
+            // Plot training history
+            plotTrainingHistory(history);
+            
+            // Calculate feature importance
+            calculateFeatureImportance();
+            
+            showToast('Обучение завершено!', 'success');
+            
+        } catch (err) {
+            console.error(err);
+            showToast('Ошибка обучения: ' + err.message, 'critical');
+        } finally {
+            isTraining = false;
+            updateUIState();
+            document.getElementById('trainingStatus').className = 'training-status';
+            document.getElementById('trainingStatus').innerHTML = '<i class="fas fa-check-circle"></i><span>Обучение завершено</span>';
+            
+            xs.dispose();
+            ys.dispose();
+            xsTrain.dispose();
+            ysTrain.dispose();
+            xsVal.dispose();
+            ysVal.dispose();
+        }
+    }
+
+    function calculateMSE(actual, predicted) {
+        let sum = 0;
+        for (let i = 0; i < actual.length; i++) {
+            sum += Math.pow(actual[i] - predicted[i], 2);
+        }
+        return sum / actual.length;
+    }
+
+    function calculateMAE(actual, predicted) {
+        let sum = 0;
+        for (let i = 0; i < actual.length; i++) {
+            sum += Math.abs(actual[i] - predicted[i]);
+        }
+        return sum / actual.length;
+    }
+
+    function calculateR2(actual, predicted) {
+        const mean = actual.reduce((a, b) => a + b, 0) / actual.length;
+        const ssTot = actual.reduce((a, b) => a + Math.pow(b - mean, 2), 0);
+        const ssRes = actual.reduce((a, b, i) => a + Math.pow(b - predicted[i], 2), 0);
+        return 1 - (ssRes / ssTot);
+    }
+
+    async function calculateFeatureImportance() {
+        if (!mlModel || !featureStats) return;
+        
+        const features = ['API', 'Asphaltenes', 'Resins', 'Aromatics', 'Saturates', 'Pressure', 'Temperature', 'GOR'];
+        const baseInput = [0, 0, 0, 0, 0, 0, 0, 0]; // normalized zeros
+        
+        const importance = [];
+        
+        // Get baseline prediction
+        const baselineTensor = tf.tensor2d([baseInput]);
+        const baselinePred = await mlModel.predict(baselineTensor).data();
+        const baseline = baselinePred[0];
+        baselineTensor.dispose();
+        
+        // Test each feature
+        for (let i = 0; i < 8; i++) {
+            const testInput = [...baseInput];
+            testInput[i] = 1; // +1 std
+            
+            const testTensor = tf.tensor2d([testInput]);
+            const pred = await mlModel.predict(testTensor).data();
+            const diff = Math.abs(pred[0] - baseline);
+            
+            importance.push({
+                feature: features[i],
+                importance: diff
+            });
+            
+            testTensor.dispose();
+        }
+        
+        // Normalize to percentages
+        const maxImp = Math.max(...importance.map(i => i.importance));
+        importance.forEach(i => i.importance = (i.importance / maxImp) * 100);
+        
+        // Sort by importance
+        importance.sort((a, b) => b.importance - a.importance);
+        
+        // Render
+        let html = '';
+        importance.forEach(item => {
+            const color = item.importance > 70 ? 'var(--accent-red)' : 
+                         item.importance > 40 ? 'var(--accent-orange)' : 'var(--accent-green)';
+            html += `
+                <div class="feature-bar">
+                    <div class="feature-name">${item.feature}</div>
+                    <div class="feature-value-bar">
+                        <div class="feature-fill" style="width: ${item.importance}%; background: ${color};">
+                            ${item.importance.toFixed(1)}%
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        
+        document.getElementById('featureImportancePanel').innerHTML = html;
+    }
+
+    // ==========================================
+    // PREDICTION
+    // ==========================================
+    async function analyzeWithML() {
+        // Get input values
+        const input = {
+            API: parseFloat(document.getElementById('api').value),
+            Asphaltenes: parseFloat(document.getElementById('asph').value),
+            Resins: parseFloat(document.getElementById('resins').value),
+            Aromatics: parseFloat(document.getElementById('aromatics').value),
+            Saturates: parseFloat(document.getElementById('saturates').value),
+            Pressure: parseFloat(document.getElementById('pres').value),
+            Temperature: parseFloat(document.getElementById('temp').value),
+            GOR: parseFloat(document.getElementById('gor').value)
+        };
+        
+        // Physics-based calculation
+        const colloidIndex = (input.Asphaltenes + 0.5 * input.Resins) / (input.API / 40 + 0.3);
+        const pressureFactor = Math.max(0, (input.Pressure - 50) / input.Pressure);
+        const tempFactor = 1 - (input.Temperature - 30) / 150;
+        const gasEffect = input.GOR / 500;
+        
+        let physicsRisk = (colloidIndex * 25 + pressureFactor * 40 + (1 - tempFactor) * 20 + gasEffect * 15);
+        physicsRisk = Math.min(100, Math.max(0, physicsRisk));
+        
+        // ML prediction
+        let mlRisk = null;
+        if (mlModel && featureStats) {
+            const normalized = [
+                (input.API - featureStats.mean[0]) / featureStats.std[0],
+                (input.Asphaltenes - featureStats.mean[1]) / featureStats.std[1],
+                (input.Resins - featureStats.mean[2]) / featureStats.std[2],
+                (input.Aromatics - featureStats.mean[3]) / featureStats.std[3],
+                (input.Saturates - featureStats.mean[4]) / featureStats.std[4],
+                (input.Pressure - featureStats.mean[5]) / featureStats.std[5],
+                (input.Temperature - featureStats.mean[6]) / featureStats.std[6],
+                (input.GOR - featureStats.mean[7]) / featureStats.std[7]
+            ];
+            
+            const inputTensor = tf.tensor2d([normalized]);
+            const prediction = await mlModel.predict(inputTensor).data();
+            
+            // Denormalize
+            mlRisk = prediction[0] * (featureStats.targetMax - featureStats.targetMin) + featureStats.targetMin;
+            mlRisk = Math.min(100, Math.max(0, mlRisk));
+            
+            inputTensor.dispose();
+        }
+        
+        // Display results
+        document.getElementById('resultsPanel').style.display = 'block';
+        document.getElementById('physicsRisk').textContent = physicsRisk.toFixed(1) + '%';
+        
+        const riskBar = document.getElementById('riskBar');
+        const avgRisk = mlRisk ? (physicsRisk + mlRisk) / 2 : physicsRisk;
+        
+        riskBar.style.width = avgRisk + '%';
+        riskBar.className = 'progress-bar-fill ' + (avgRisk < 30 ? 'low' : avgRisk < 60 ? 'medium' : 'high');
+        
+        // Recommendation
+        const rec = document.getElementById('recommendation');
+        if (avgRisk < 30) {
+            rec.textContent = '✅ Низкий риск. Стандартный режим эксплуатации.';
+            rec.style.borderLeftColor = 'var(--accent-green)';
+        } else if (avgRisk < 60) {
+            rec.textContent = '⚠️ Средний риск. Рекомендуется мониторинг и профилактика.';
+            rec.style.borderLeftColor = 'var(--accent-orange)';
+        } else {
+            rec.textContent = '🔴 Высокий риск! Требуется немедленное вмешательство.';
+            rec.style.borderLeftColor = 'var(--accent-red)';
+        }
+        
+        if (mlRisk) {
+            document.getElementById('mlRiskDisplay').textContent = mlRisk.toFixed(1) + '%';
+            document.getElementById('mlPrediction').textContent = mlRisk.toFixed(1) + '%';
+            
+            // Update comparison chart
+            updateComparisonChart(physicsRisk, mlRisk);
+        } else {
+            document.getElementById('mlRiskDisplay').textContent = 'Н/Д';
+            document.getElementById('recommendation').innerHTML += '<br><small>ML модель не обучена. Используется только физическая модель.</small>';
+        }
+        
+        document.getElementById('quickRisk').textContent = avgRisk.toFixed(1) + '%';
+    }
+
+    // ==========================================
+    // MODEL SAVE/LOAD
+    // ==========================================
+    async function saveModel() {
+        if (!mlModel) return;
+        
+        try {
+            const weights = await mlModel.getWeights();
+            const weightData = weights.map(w => {
+                return {
+                    shape: w.shape,
+                    data: Array.from(w.dataSync())
+                };
+            });
+            
+            const modelConfig = {
+                weights: weightData,
+                featureStats: featureStats,
+                timestamp: new Date().toISOString()
+            };
+            
+            const jsonStr = JSON.stringify(modelConfig);
+            const blob = new Blob([jsonStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `TotalOil_Model_${Date.now()}.json`;
+            a.click();
+            
+            // Also save to localStorage for persistence
+            localStorage.setItem('totaloil_model_weights', jsonStr);
+            
+            showToast('Модель сохранена', 'success');
+        } catch (err) {
+            showToast('Ошибка сохранения: ' + err.message, 'critical');
+        }
+    }
+
+    async function loadModel(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        
+        const reader = new FileReader();
+        reader.onload = async function(e) {
+            try {
+                const config = JSON.parse(e.target.result);
+                await restoreModel(config);
+                showToast('Модель загружена', 'success');
+            } catch (err) {
+                showToast('Ошибка загрузки модели', 'critical');
+            }
+        };
+        reader.readAsText(file);
+    }
+
+    async function restoreModel(config) {
+        featureStats = config.featureStats;
+        
+        // Recreate model architecture (default)
+        mlModel = tf.sequential();
+        mlModel.add(tf.layers.dense({ inputShape: [8], units: 32, activation: 'relu' }));
+        mlModel.add(tf.layers.dense({ units: 16, activation: 'relu' }));
+        mlModel.add(tf.layers.dense({ units: 8, activation: 'relu' }));
+        mlModel.add(tf.layers.dense({ units: 1, activation: 'sigmoid' }));
+        
+        mlModel.compile({
+            optimizer: tf.train.adam(0.001),
+            loss: 'meanSquaredError'
+        });
+        
+        // Restore weights
+        const weights = config.weights.map(w => {
+            return tf.tensor(w.data, w.shape);
+        });
+        
+        mlModel.setWeights(weights);
+        
+        updateUIState();
+    }
+
+    function exportModelToJSON() {
+        saveModel();
+    }
+
+    function resetModel() {
+        if (confirm('Сбросить модель?')) {
+            mlModel = null;
+            featureStats = null;
+            updateUIState();
+            showToast('Модель сброшена', 'success');
+        }
+    }
+
+    // ==========================================
+    // BATCH PREDICTION
+    // ==========================================
+    function handlePredictFile(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        
+        const reader = new FileReader();
+        reader.onload = async function(e) {
+            try {
+                let data;
+                if (file.name.endsWith('.csv')) {
+                    data = parseCSV(e.target.result);
+                } else {
+                    const workbook = XLSX.read(e.target.result, { type: 'binary' });
+                    data = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]]);
+                }
+                
+                if (!mlModel || !featureStats) {
+                    showToast('Сначала обучите или загрузите модель', 'warning');
+                    return;
+                }
+                
+                await runBatchPrediction(data);
+            } catch (err) {
+                showToast('Ошибка обработки файла', 'critical');
+            }
+        };
+        
+        if (file.name.endsWith('.xlsx')) {
+            reader.readAsBinaryString(file);
+        } else {
+            reader.readAsText(file);
+        }
+    }
+
+    async function runBatchPrediction(data) {
+        const predictions = [];
+        
+        for (const row of data) {
+            const normalized = [
+                (row.API - featureStats.mean[0]) / featureStats.std[0],
+                (row.Asphaltenes - featureStats.mean[1]) / featureStats.std[1],
+                (row.Resins - featureStats.mean[2]) / featureStats.std[2],
+                (row.Aromatics - featureStats.mean[3]) / featureStats.std[3],
+                (row.Saturates - featureStats.mean[4]) / featureStats.std[4],
+                (row.Pressure - featureStats.mean[5]) / featureStats.std[5],
+                (row.Temperature - featureStats.mean[6]) / featureStats.std[6],
+                (row.GOR - featureStats.mean[7]) / featureStats.std[7]
+            ];
+            
+            const inputTensor = tf.tensor2d([normalized]);
+            const pred = await mlModel.predict(inputTensor).data();
+            
+            const risk = pred[0] * (featureStats.targetMax - featureStats.targetMin) + featureStats.targetMin;
+            
+            predictions.push({
+                ...row,
+                ML_Risk: Math.min(100, Math.max(0, risk)).toFixed(2)
+            });
+            
+            inputTensor.dispose();
+        }
+        
+        predictionResults = predictions;
+        displayPredictions(predictions);
+    }
+
+    function displayPredictions(data) {
+        const headers = Object.keys(data[0]);
+        let html = '<table class="data-table"><thead><tr>';
+        headers.forEach(h => html += `<th>${h}</th>`);
+        html += '</tr></thead><tbody>';
+        
+        data.forEach(row => {
+            html += '<tr>';
+            headers.forEach(h => {
+                const val = typeof row[h] === 'number' ? row[h].toFixed(2) : row[h];
+                const isRisk = h.includes('Risk');
+                const color = isRisk && row[h] > 70 ? 'color: var(--accent-red); font-weight: 700;' : 
+                             isRisk && row[h] > 40 ? 'color: var(--accent-orange);' : '';
+                html += `<td style="${color}">${val}</td>`;
+            });
+            html += '</tr>';
+        });
+        
+        html += '</tbody></table>';
+        
+        document.getElementById('predictTable').innerHTML = html;
+        document.getElementById('predictResults').style.display = 'block';
+    }
+
+    function exportPredictions() {
+        if (!predictionResults.length) return;
+        
+        const csv = [
+            Object.keys(predictionResults[0]).join(','),
+            ...predictionResults.map(row => Object.values(row).join(','))
+        ].join('\n');
+        
+        const blob = new Blob([csv], { type: 'text/csv' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `TotalOil_Predictions_${Date.now()}.csv`;
+        a.click();
+        
+        showToast('Предсказания экспортированы', 'success');
+    }
+
+    // ==========================================
+    // CHARTS
+    // ==========================================
+    function initComparisonChart() {
+        const trace1 = {
+            x: ['Физическая модель'],
+            y: [0],
+            type: 'bar',
+            name: 'Physics',
+            marker: { color: '#f59e0b' }
+        };
+        
+        const trace2 = {
+            x: ['ML модель'],
+            y: [0],
+            type: 'bar',
+            name: 'ML',
+            marker: { color: '#8b5cf6' }
+        };
+        
+        const layout = {
+            autosize: true,
+            margin: { t: 20, r: 20, b: 40, l: 40 },
+            paper_bgcolor: 'transparent',
+            plot_bgcolor: 'transparent',
+            yaxis: { 
+                title: 'Риск (%)',
+                range: [0, 100],
+                gridcolor: '#2d3748',
+                color: '#94a3b8'
+            },
+            xaxis: {
+                color: '#94a3b8'
+            },
+            showlegend: false
+        };
+        
+        Plotly.newPlot('comparisonChart', [trace1, trace2], layout, { responsive: true, displayModeBar: false });
+    }
+
+    function updateComparisonChart(physics, ml) {
+        Plotly.animate('comparisonChart', {
+            data: [
+                { y: [physics] },
+                { y: [ml] }
+            ]
+        }, {
+            transition: { duration: 500 },
+            frame: { duration: 500 }
+        });
+    }
+
+    function plotTrainingHistory(history) {
+        const trace1 = {
+            x: Array.from({length: history.loss.length}, (_, i) => i + 1),
+            y: history.loss,
+            mode: 'lines',
+            name: 'Train Loss',
+            line: { color: '#3b82f6', width: 2 }
+        };
+        
+        const trace2 = {
+            x: Array.from({length: history.valLoss.length}, (_, i) => i + 1),
+            y: history.valLoss,
+            mode: 'lines',
+            name: 'Val Loss',
+            line: { color: '#f59e0b', width: 2 }
+        };
+        
+        const layout = {
+            autosize: true,
+            margin: { t: 10, r: 10, b: 40, l: 50 },
+            paper_bgcolor: 'transparent',
+            plot_bgcolor: 'transparent',
+            xaxis: { 
+                title: 'Эпоха',
+                gridcolor: '#2d3748',
+                color: '#94a3b8'
+            },
+            yaxis: { 
+                title: 'Loss',
+                gridcolor: '#2d3748',
+                color: '#94a3b8',
+                type: 'log'
+            },
+            legend: {
+                font: { color: '#94a3b8' },
+                x: 0.7,
+                y: 1
+            }
+        };
+        
+        Plotly.newPlot('trainingChart', [trace1, trace2], layout, { responsive: true, displayModeBar: false });
+    }
+
+    // ==========================================
+    // 3D VISUALIZATION
+    // ==========================================
+    function init3D() {
+        const container = document.getElementById('threejs-container');
+        const width = container.clientWidth;
+        const height = container.clientHeight;
+
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x151b2d);
+        scene.fog = new THREE.Fog(0x151b2d, 20, 100);
+
+        camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
+        camera.position.set(30, 25, 30);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(width, height);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        container.appendChild(renderer.domElement);
+
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        dirLight.position.set(20, 40, 20);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 2048;
+        dirLight.shadow.mapSize.height = 2048;
+        scene.add(dirLight);
+
+        const pointLight = new THREE.PointLight(0xf59e0b, 0.5, 50);
+        pointLight.position.set(0, 10, 0);
+        scene.add(pointLight);
+
+        // Create well
+        createWellModel();
+
+        // Controls
+        controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+        controls.maxPolarAngle = Math.PI / 2;
+
+        // Grid
+        const gridHelper = new THREE.GridHelper(60, 60, 0x2d3748, 0x1a202c);
+        scene.add(gridHelper);
+
+        animate();
+
+        window.addEventListener('resize', onWindowResize);
+    }
+
+    function createWellModel() {
+        wellGroup = new THREE.Group();
+
+        const casingMat = new THREE.MeshStandardMaterial({
+            color: 0xf59e0b,
+            metalness: 0.6,
+            roughness: 0.4,
+            emissive: 0xea580c,
+            emissiveIntensity: 0.1
+        });
+
+        const depositMat = new THREE.MeshStandardMaterial({
+            color: 0xef4444,
+            emissive: 0x991b1b,
+            emissiveIntensity: 0.3,
+            transparent: true,
+            opacity: 0.8
+        });
+
+        // Vertical section
+        const verticalGeo = new THREE.CylinderGeometry(0.8, 0.8, 20, 32);
+        const vertical = new THREE.Mesh(verticalGeo, casingMat);
+        vertical.position.y = 10;
+        vertical.castShadow = true;
+        wellGroup.add(vertical);
+
+        // Curve
+        const curveGeo = new THREE.TorusGeometry(5, 0.8, 16, 32, Math.PI / 2);
+        const curve = new THREE.Mesh(curveGeo, casingMat);
+        curve.position.set(5, 0, 0);
+        curve.rotation.z = Math.PI / 2;
+        curve.castShadow = true;
+        wellGroup.add(curve);
+
+        // Horizontal
+        const horizGeo = new THREE.CylinderGeometry(0.8, 0.8, 15, 32);
+        const horizontal = new THREE.Mesh(horizGeo, casingMat);
+        horizontal.rotation.z = Math.PI / 2;
+        horizontal.position.set(12.5, -5, 0);
+        horizontal.castShadow = true;
+        wellGroup.add(horizontal);
+
+        // Deposits
+        const positions = [
+            { x: 0, y: 18, z: 0, scale: 1.2 },
+            { x: 3, y: 2, z: 0.5, scale: 0.8 },
+            { x: 8, y: -5, z: -0.5, scale: 1.0 },
+            { x: 15, y: -5, z: 0.3, scale: 0.9 },
+            { x: 18, y: -5, z: -0.3, scale: 0.7 }
+        ];
+
+        positions.forEach(pos => {
+            const geo = new THREE.SphereGeometry(1.5, 16, 16);
+            const mesh = new THREE.Mesh(geo, depositMat);
+            mesh.position.set(pos.x, pos.y, pos.z);
+            mesh.scale.setScalar(pos.scale);
+            wellGroup.add(mesh);
+        });
+
+        // Formation layers
+        for (let i = 0; i < 4; i++) {
+            const layerGeo = new THREE.BoxGeometry(50, 4, 50);
+            const layerMat = new THREE.MeshStandardMaterial({
+                color: 0x2d3748,
+                transparent: true,
+                opacity: 0.5
+            });
+            const layer = new THREE.Mesh(layerGeo, layerMat);
+            layer.position.y = -8 - i * 5;
+            wellGroup.add(layer);
+        }
+
+        scene.add(wellGroup);
+    }
+
+    function animate() {
+        requestAnimationFrame(animate);
+        
+        if (isRotating && wellGroup) {
+            wellGroup.rotation.y += 0.003;
+        }
+        
+        controls.update();
+        renderer.render(scene, camera);
+    }
+
+    function onWindowResize() {
+        const container = document.getElementById('threejs-container');
+        if (!container || !camera || !renderer) return;
+        
+        const width = container.clientWidth;
+        const height = container.clientHeight;
+        
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+        renderer.setSize(width, height);
+    }
+
+    function reset3DView() {
+        camera.position.set(30, 25, 30);
+        controls.reset();
+        if (wellGroup) wellGroup.rotation.y = 0;
+    }
+
+    function toggleRotation() {
+        isRotating = !isRotating;
+    }
+
+    // ==========================================
+    // EXPORT
+    // ==========================================
+    function exportReport() {
+        showToast('Генерация PDF отчёта...', 'info');
+        
+        setTimeout(() => {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            
+            doc.setFontSize(20);
+            doc.text('TotalOil.pro - Отчёт анализа АСПО', 20, 30);
+            
+            doc.setFontSize(12);
+            doc.text(`Дата: ${new Date().toLocaleString()}`, 20, 50);
+            doc.text(`Статус модели: ${mlModel ? 'Обучена' : 'Не обучена'}`, 20, 60);
+            doc.text(`Размер датасета: ${rawData.length} образцов`, 20, 70);
+            
+            if (featureStats) {
+                doc.text(`Точность модели: ${document.getElementById('modelAccuracy').textContent}`, 20, 80);
+            }
+            
+            doc.save(`TotalOil_Report_${Date.now()}.pdf`);
+            showToast('Отчёт сохранён', 'success');
+        }, 1500);
+    }
+
+    // Close modals on outside click
+    document.querySelectorAll('.modal-overlay').forEach(modal => {
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) modal.classList.remove('show');
+        });
+    });
+</script>
+</body>
+</html>
